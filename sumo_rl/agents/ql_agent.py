@@ -2,7 +2,8 @@
 
 from sumo_rl.exploration.epsilon_greedy import EpsilonGreedy,EpsilonGreedyMultiBinary
 from gymnasium import spaces
-from sumo_rl.util import state2index
+from sumo_rl.util import state2index,index2state
+import numpy as np
 class QLAgent:
     """Q-learning Agent class."""
 
@@ -14,19 +15,27 @@ class QLAgent:
         self.action = None
         self.alpha = alpha
         self.gamma = gamma
-        self.q_table = {self.state: [0 for _ in range(action_space.n)]}
+        self.q_table = {self.state: self.default_q_value()}
         self.exploration = exploration_strategy
         self.acc_reward = 0
+    
+    def default_q_value(self):
+        return [0 for _ in range(self.action_space.n)]
 
-    def act(self):
+    def act(self,is_infer=False):
         """Choose action based on Q-table."""
-        self.action = self.exploration.choose(self.q_table, self.state, self.action_space)
+        if is_infer:
+            if self.state not in self.q_table:
+                self.q_table[self.state] = self.default_q_value()
+            self.action = np.argmax(self.q_table[self.state])
+        else:
+            self.action = self.exploration.choose(self.q_table, self.state, self.action_space)
         return self.action
 
     def learn(self, next_state, reward, done=False):
         """Update Q-table with new experience."""
         if next_state not in self.q_table:
-            self.q_table[next_state] = [0 for _ in range(self.action_space.n)]
+            self.q_table[next_state] = self.default_q_value()
 
         s = self.state
         s1 = next_state
@@ -50,20 +59,29 @@ class QLAgentMultiBinary:
         self.action = None
         self.alpha = alpha
         self.gamma = gamma
-        self.q_table = {self.state: [0 for _ in range(2**action_space.n)]}
+        self.q_table = {self.state: self.default_q_value()}
         self.exploration = exploration_strategy
         self.acc_reward = 0
 
-    def act(self):
+    def default_q_value(self):
+        return [0 for _ in range(2**self.action_space.n)]
+
+    def act(self,is_infer=False):
         """Choose action based on Q-table."""
-        self.action = self.exploration.choose(self.q_table, self.state, self.action_space)
+        if is_infer:
+            if self.state not in self.q_table:
+                self.q_table[self.state] = self.default_q_value()
+            action = np.argmax(self.q_table[self.state])
+            self.action = index2state(action, self.action_space.n)
+        else:
+            self.action = self.exploration.choose(self.q_table, self.state, self.action_space)
         return self.action
 
     def learn(self, next_state, reward, done=False):
         """Update Q-table with new experience."""
         assert self.state_space.shape[0]==len(next_state)
         if next_state not in self.q_table:
-            self.q_table[next_state] = [0 for _ in range(2**self.action_space.n)]
+            self.q_table[next_state] = self.default_q_value()
 
         s = self.state
         s1 = next_state

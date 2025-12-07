@@ -22,9 +22,9 @@ if __name__ == "__main__":
     gamma = 0.99
     decay = 1
     runs = 1
-    episodes = 1
-    my_single_agent=False
-    num_seconds=80000
+    episodes = 4
+    num_seconds=8000
+    my_single_agent=True
     timestamp = time.strftime("%Y%m%d_%H%M%S")
     if my_single_agent:
         exp_name='centralized_control'
