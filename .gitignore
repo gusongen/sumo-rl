@@ -113,3 +113,6 @@ settings.json
 *.csv
 /logs
 /wandb
+ray_results
+.vscode
+outputs

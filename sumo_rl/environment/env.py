@@ -30,8 +30,9 @@ except ImportError:
 
 from pettingzoo.utils.conversions import parallel_wrapper_fn
 
-from .observations import DefaultObservationFunction, ObservationFunction
+from .observations import DefaultObservationFunction, ObservationFunction,DefaultObservationFunctionCentralized
 from .traffic_signal import TrafficSignal
+from .traffic_signal_centralized import TrafficSignalCentralized
 
 
 LIBSUMO = "LIBSUMO_AS_TRACI" in os.environ
@@ -120,6 +121,7 @@ class SumoEnvironment(gym.Env):
         sumo_warnings: bool = True,
         additional_sumo_cmd: Optional[str] = None,
         render_mode: Optional[str] = None,
+        my_single_agent: bool = False,
     ) -> None:
         """Initialize the environment."""
         assert render_mode is None or render_mode in self.metadata["render_modes"], "Invalid render mode."
@@ -172,8 +174,15 @@ class SumoEnvironment(gym.Env):
             self.ts_ids = list(conn.trafficlight.getIDList())
         else:
             self.ts_ids = ts_ids
-        self.observation_class = observation_class
+        if my_single_agent:
+            self.real_ts_ids = self.ts_ids.copy()
+            self.ts_ids = self.ts_ids[:1]
+            assert self.ts_ids==['0']
+            self.observation_class = DefaultObservationFunctionCentralized
+        else:
+            self.observation_class = observation_class
 
+        self.my_single_agent = my_single_agent
         self._build_traffic_signals(conn)
 
         conn.close()
@@ -189,23 +198,41 @@ class SumoEnvironment(gym.Env):
     def _build_traffic_signals(self, conn):
         if not isinstance(self.reward_fn, dict):
             self.reward_fn = {ts: self.reward_fn for ts in self.ts_ids}
-
-        self.traffic_signals = {
-            ts: TrafficSignal(
-                self,
-                ts,
-                self.delta_time,
-                self.yellow_time,
-                self.min_green,
-                self.max_green,
-                self.enforce_max_green,
-                self.begin_time,
-                self.reward_fn[ts],
-                self.reward_weights,
-                conn,
-            )
-            for ts in self.ts_ids
-        }
+        if self.my_single_agent:
+            assert len(self.ts_ids)==1
+            self.traffic_signals = {
+                ts: TrafficSignalCentralized(
+                    self,
+                    self.real_ts_ids,
+                    self.delta_time,
+                    self.yellow_time,
+                    self.min_green,
+                    self.max_green,
+                    self.enforce_max_green,
+                    self.begin_time,
+                    self.reward_fn[ts],
+                    self.reward_weights,
+                    conn,
+                )
+                for ts in self.ts_ids
+            }
+        else:
+            self.traffic_signals = {
+                ts: TrafficSignal(
+                    self,
+                    ts,
+                    self.delta_time,
+                    self.yellow_time,
+                    self.min_green,
+                    self.max_green,
+                    self.enforce_max_green,
+                    self.begin_time,
+                    self.reward_fn[ts],
+                    self.reward_weights,
+                    conn,
+                )
+                for ts in self.ts_ids
+            }
 
     def _start_simulation(self):
         sumo_cmd = [
@@ -504,11 +531,18 @@ class SumoEnvironment(gym.Env):
 
     def encode(self, state, ts_id):
         """Encode the state of the traffic signal into a hashable object."""
-        phase = int(np.where(state[: self.traffic_signals[ts_id].num_green_phases] == 1)[0])
-        min_green = state[self.traffic_signals[ts_id].num_green_phases]
-        density_queue = [self._discretize_density(d) for d in state[self.traffic_signals[ts_id].num_green_phases + 1 :]]
+        if self.my_single_agent:
+            len_ids = self.traffic_signals[ts_id].len_ids
+            density_queue = [self._discretize_density(d) for d in state[2*len_ids:]]
+            state_new=np.concatenate([state[:2*len_ids],density_queue])
+            assert state_new.shape==state.shape
+            return tuple(state_new)
+        else:
+            phase = int(np.where(state[: self.traffic_signals[ts_id].num_green_phases] == 1)[0])
+            min_green = state[self.traffic_signals[ts_id].num_green_phases]
+            density_queue = [self._discretize_density(d) for d in state[self.traffic_signals[ts_id].num_green_phases + 1 :]]
         # tuples are hashable and can be used as key in python dictionary
-        return tuple([phase, min_green] + density_queue)
+            return tuple([phase, min_green] + density_queue)
 
     def _discretize_density(self, density):
         return min(int(density * 10), 9)

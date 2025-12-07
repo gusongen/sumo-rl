@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-
+from pathlib import Path
 
 sns.set(
     style="darkgrid",
@@ -79,12 +79,13 @@ if __name__ == "__main__":
     # File reading and grouping
     for file in args.f:
         main_df = pd.DataFrame()
-        for f in glob.glob(file + "*"):
-            df = pd.read_csv(f, sep=args.sep)
-            if main_df.empty:
-                main_df = df
-            else:
-                main_df = pd.concat((main_df, df))
+        # for f in glob.glob(file + "*"):
+        assert file.endswith('.csv')
+        df = pd.read_csv(file, sep=args.sep)
+        if main_df.empty:
+            main_df = df
+        else:
+            main_df = pd.concat((main_df, df))
 
         # Plot DataFrame
         plot_df(main_df, xaxis=args.xaxis, yaxis=args.yaxis, label=next(labels), color=next(colors), ma=args.ma)
@@ -96,5 +97,9 @@ if __name__ == "__main__":
 
     if args.output is not None:
         plt.savefig(args.output + ".pdf", bbox_inches="tight")
+    else:
+        dst=(Path(args.f[0]).parent / 'vis.png').as_posix()
+        plt.savefig(dst, bbox_inches="tight")
+        print(f"Saved plot to {dst}")
 
-    plt.show()
+    # plt.show()
