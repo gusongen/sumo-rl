@@ -29,7 +29,7 @@ if __name__ == "__main__":
         route_file="sumo_rl/nets/4x4-Lucas/4x4c1c2c1c2.rou.xml",
         use_gui=True,
         # num_seconds=80000,
-        num_seconds=8000,
+        num_seconds=80000,
         min_green=5,
         delta_time=5,
         # single_agent=True

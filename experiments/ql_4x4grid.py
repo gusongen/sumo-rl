@@ -22,21 +22,22 @@ if __name__ == "__main__":
     gamma = 0.99
     decay = 1
     runs = 1
-    episodes = 4
+    episodes = 1
     my_single_agent=False
+    num_seconds=80000
     timestamp = time.strftime("%Y%m%d_%H%M%S")
     if my_single_agent:
         exp_name='centralized_control'
     else:
         exp_name='decentralized_control'
-    dst_dir=f"outputs/4x4/{timestamp}_{exp_name}"
+    dst_dir=f"outputs/4x4/{timestamp}_{num_seconds}_{exp_name}"
     os.makedirs(dst_dir, exist_ok=True)
     env = SumoEnvironment(
         net_file="sumo_rl/nets/4x4-Lucas/4x4.net.xml",
         route_file="sumo_rl/nets/4x4-Lucas/4x4c1c2c1c2.rou.xml",
         # use_gui=True,
-        # num_seconds=80000,
-        num_seconds=8000,
+        num_seconds=num_seconds,
+        # num_seconds=8000,
         min_green=5,
         delta_time=5,
         # single_agent=True
@@ -85,9 +86,12 @@ if __name__ == "__main__":
                 # actions={'0': 1}
                 s, r, done, info = env.step(action=actions)
 
+                system_total_waiting_time = info['system_total_waiting_time']
+
                 for agent_id in s.keys():
                     ql_agents[agent_id].learn(next_state=env.encode(s[agent_id], agent_id), reward=r[agent_id])
                 pbar.update(env.sim_step-pbar.n)
+                pbar.set_postfix({'total_waiting_time': f'{system_total_waiting_time:.2f}'})
             pbar.close()
 
             env.save_csv(f"{dst_dir}/ql-4x4grid_run{run}", episode)
