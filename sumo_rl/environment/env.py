@@ -33,7 +33,7 @@ from pettingzoo.utils.conversions import parallel_wrapper_fn
 from .observations import DefaultObservationFunction, ObservationFunction,DefaultObservationFunctionCentralized
 from .traffic_signal import TrafficSignal
 from .traffic_signal_centralized import TrafficSignalCentralized
-
+from .traffic_signal_connected import TrafficSignalConnected
 
 LIBSUMO = "LIBSUMO_AS_TRACI" in os.environ
 
@@ -122,6 +122,7 @@ class SumoEnvironment(gym.Env):
         additional_sumo_cmd: Optional[str] = None,
         render_mode: Optional[str] = None,
         my_single_agent: bool = False,
+        n_expand: int = 1,
     ) -> None:
         """Initialize the environment."""
         assert render_mode is None or render_mode in self.metadata["render_modes"], "Invalid render mode."
@@ -162,7 +163,7 @@ class SumoEnvironment(gym.Env):
         self.label = str(SumoEnvironment.CONNECTION_LABEL)
         SumoEnvironment.CONNECTION_LABEL += 1
         self.sumo = None
-
+        self.n_expand = n_expand
         if LIBSUMO:
             traci.start([sumolib.checkBinary("sumo"), "-n", self._net])  # Start only to retrieve traffic light information
             conn = traci
@@ -218,7 +219,8 @@ class SumoEnvironment(gym.Env):
             }
         else:
             self.traffic_signals = {
-                ts: TrafficSignal(
+                ts: TrafficSignalConnected(
+                # ts: TrafficSignal(
                     self,
                     ts,
                     self.delta_time,
@@ -230,6 +232,7 @@ class SumoEnvironment(gym.Env):
                     self.reward_fn[ts],
                     self.reward_weights,
                     conn,
+                    self.n_expand,
                 )
                 for ts in self.ts_ids
             }

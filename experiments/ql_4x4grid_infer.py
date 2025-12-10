@@ -1,7 +1,7 @@
 import argparse
 import os
 import sys
-
+import re
 import pandas as pd
 from tqdm import tqdm
 
@@ -22,7 +22,11 @@ if __name__ == "__main__":
     pkl_file = sys.argv[1]
     assert pkl_file.endswith('.pkl')
     dst_dir=os.path.dirname(pkl_file)
-
+    try:
+        n_expand=int(re.search(r'expand(\d+)', dst_dir).group(1))
+    except:
+        print(f"using default n_expand=1")
+        n_expand=1
     with open(pkl_file, "rb") as f:
         ql_agents = pickle.load(f)
     my_single_agent=len(ql_agents.keys())==1  #TODO
@@ -36,7 +40,8 @@ if __name__ == "__main__":
         min_green=5,
         delta_time=5,
         # single_agent=True
-        my_single_agent=my_single_agent
+        my_single_agent=my_single_agent,
+        n_expand=n_expand
     )
     initial_states = env.reset()
 

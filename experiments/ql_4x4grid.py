@@ -24,13 +24,14 @@ if __name__ == "__main__":
     runs = 1
     episodes = 4
     num_seconds=8000
-    my_single_agent=True
+    my_single_agent=False
+    n_expand=int(sys.argv[1]) if len(sys.argv) > 1 else 1
     timestamp = time.strftime("%Y%m%d_%H%M%S")
     if my_single_agent:
         exp_name='centralized_control'
     else:
         exp_name='decentralized_control'
-    dst_dir=f"outputs/4x4/{timestamp}_{num_seconds}_{exp_name}"
+    dst_dir=f"outputs/4x4/{timestamp}_{num_seconds}_{exp_name}_expand{n_expand}"
     os.makedirs(dst_dir, exist_ok=True)
     env = SumoEnvironment(
         net_file="sumo_rl/nets/4x4-Lucas/4x4.net.xml",
@@ -41,7 +42,8 @@ if __name__ == "__main__":
         min_green=5,
         delta_time=5,
         # single_agent=True
-        my_single_agent=my_single_agent
+        my_single_agent=my_single_agent,
+        n_expand=n_expand
     )
     for run in range(1, runs + 1):
         initial_states = env.reset()
