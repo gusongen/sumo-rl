@@ -536,6 +536,9 @@ class SumoEnvironment(gym.Env):
         """Encode the state of the traffic signal into a hashable object."""
         if self.my_single_agent:
             len_ids = self.traffic_signals[ts_id].len_ids
+            l1=2*len_ids
+            l2=2*len(self.traffic_signals[ts_id].lanes)
+            assert state.shape[0]==l1+l2,f"state.shape: {state.shape}, len_ids: {l1}, lanes: {l2}"
             density_queue = [self._discretize_density(d) for d in state[2*len_ids:]]
             state_new=np.concatenate([state[:2*len_ids],density_queue])
             assert state_new.shape==state.shape
@@ -544,11 +547,14 @@ class SumoEnvironment(gym.Env):
             phase = int(np.where(state[: self.traffic_signals[ts_id].num_green_phases] == 1)[0])
             min_green = state[self.traffic_signals[ts_id].num_green_phases]
             density_queue = [self._discretize_density(d) for d in state[self.traffic_signals[ts_id].num_green_phases + 1 :]]
+            # print(density_queue)
         # tuples are hashable and can be used as key in python dictionary
             return tuple([phase, min_green] + density_queue)
 
     def _discretize_density(self, density):
-        return min(int(density * 10), 9)
+        # return min(int(density * 10), 9)
+        # return int(density>0.1)
+        return density
 
 
 class SumoEnvironmentPZ(AECEnv, EzPickle):

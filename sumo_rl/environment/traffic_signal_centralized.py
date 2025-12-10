@@ -14,6 +14,20 @@ import numpy as np
 from gymnasium import spaces
 
 
+def equal_width_encode(x, min_val, max_val, n_bins):
+    # 区间宽度
+    x=np.clip(x, min_val, max_val)
+    width = (max_val - min_val) / n_bins
+    # 计算落在哪个区间
+    bin_id = (x - min_val) / width
+    
+    # 使用 np.clip 截断
+    bin_id_n = np.clip(bin_id, 0, n_bins - 1)
+    # print(width,bin_id,bin_id_n)
+    
+    # 转为整数类型
+    return int(bin_id_n)
+
 class TrafficSignalCentralized:
     """This class represents a Traffic Signal controlling an intersection.
 
@@ -320,7 +334,12 @@ class TrafficSignalCentralized:
             / (self.lanes_length[lane] / (self.MIN_GAP + self.sumo.lane.getLastStepLength(lane)))
             for lane in self.lanes
         ]
-        return [min(1, density) for density in lanes_density]
+        for i in range(0,len(lanes_density),2):
+            lanes_density[i] = lanes_density[i+1] = (lanes_density[i] + lanes_density[i+1]) / 2
+        # print(lanes_density)  
+        # return [min(1, density) for density in lanes_density]
+        # return [int(density>0.5) for density in lanes_density]
+        return [equal_width_encode(density, 0, 1, 2) for density in lanes_density]
 
     def get_lanes_queue(self) -> List[float]:
         """Returns the queue [0,1] of the vehicles in the incoming lanes of the intersection.
@@ -332,7 +351,12 @@ class TrafficSignalCentralized:
             / (self.lanes_length[lane] / (self.MIN_GAP + self.sumo.lane.getLastStepLength(lane)))
             for lane in self.lanes
         ]
-        return [min(1, queue) for queue in lanes_queue]
+        for i in range(0,len(lanes_queue),2):
+            lanes_queue[i] = lanes_queue[i+1] = (lanes_queue[i] + lanes_queue[i+1]) / 2
+        # print(lanes_queue)
+        # return [min(1, queue) for queue in lanes_queue]
+        # return [int(queue>0.15) for queue in lanes_queue]
+        return [equal_width_encode(queue, 0, 1, 6) for queue in lanes_queue]
 
     def get_total_queued(self) -> int:
         """Returns the total number of vehicles halting in the intersection."""
