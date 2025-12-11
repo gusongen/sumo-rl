@@ -24,8 +24,10 @@ class QLAgent:
 
     def act(self,is_infer=False):
         """Choose action based on Q-table."""
+        # return self.action_space.sample()  #DEBUG random action
         if is_infer:
             if self.state not in self.q_table:
+                print(f"state not in q_table: {self.state}")
                 self.q_table[self.state] = self.default_q_value()
             self.action = np.argmax(self.q_table[self.state])
         else:
@@ -34,6 +36,7 @@ class QLAgent:
 
     def learn(self, next_state, reward, done=False):
         """Update Q-table with new experience."""
+        # return #DEBUG random action
         if next_state not in self.q_table:
             self.q_table[next_state] = self.default_q_value()
 
@@ -71,6 +74,7 @@ class QLAgentMultiBinary:
         if is_infer:
             if self.state not in self.q_table:
                 self.q_table[self.state] = self.default_q_value()
+                print(f"state not in q_table: {self.state}")
             action = np.argmax(self.q_table[self.state])
             self.action = index2state(action, self.action_space.n)
         else:

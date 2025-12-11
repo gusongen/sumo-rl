@@ -98,7 +98,8 @@ if __name__ == "__main__":
     if args.output is not None:
         plt.savefig(args.output + ".pdf", bbox_inches="tight")
     else:
-        dst=(Path(args.f[0]).parent / 'vis.png').as_posix()
+        suffix='infer' if 'infer' in args.f[0] else 'train'
+        dst=(Path(args.f[0]).parent / f'new_vis_{suffix}.png').as_posix()
         plt.savefig(dst, bbox_inches="tight")
         print(f"Saved plot to {dst}")
 

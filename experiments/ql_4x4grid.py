@@ -31,7 +31,10 @@ if __name__ == "__main__":
         exp_name='centralized_control'
     else:
         exp_name='decentralized_control'
-    dst_dir=f"outputs/4x4/{timestamp}_{num_seconds}_{exp_name}_expand{n_expand}"
+    # dst_dir=f"outputs/4x4/{timestamp}_{num_seconds}_{exp_name}_expand{n_expand}"
+    # dst_dir=f"outputs/4x4/{timestamp}_{num_seconds}_{exp_name}_expand{n_expand}_random"
+    # dst_dir=f"outputs/4x4/{timestamp}_{num_seconds}_{exp_name}_expand{n_expand}_discretized_2"
+    dst_dir=f"outputs/4x4/{timestamp}_{num_seconds}_{exp_name}_expand{n_expand}_discretized_d2_q6_avg2lane"
     os.makedirs(dst_dir, exist_ok=True)
     env = SumoEnvironment(
         net_file="sumo_rl/nets/4x4-Lucas/4x4.net.xml",
@@ -92,6 +95,7 @@ if __name__ == "__main__":
 
                 for agent_id in s.keys():
                     ql_agents[agent_id].learn(next_state=env.encode(s[agent_id], agent_id), reward=r[agent_id])
+                # print([len(agent.q_table) for agent in ql_agents.values()])
                 pbar.update(env.sim_step-pbar.n)
                 pbar.set_postfix({'total_waiting_time': f'{system_total_waiting_time:.2f}'})
             pbar.close()

@@ -24,7 +24,8 @@ if __name__ == "__main__":
     assert file.endswith('.csv')
     df = pd.read_csv(file)
 
-    dst=(Path(file).parent / 'eval.json').as_posix()
+    suffix='infer' if 'infer' in file else 'train'
+    dst=(Path(file).parent / f'new_eval_{suffix}.json').as_posix()
     with open(dst, 'w') as f:
         json.dump({
             f'{args.yaxis}_mean': df[args.yaxis].mean(),
